@@ -1,4 +1,4 @@
-# dsh-tool-optimizer bundle layer (v0.3.0).
+# dsh-tool-optimizer bundle layer (v0.4.0).
 # Inserts one host-side plugin row into the profile roster. Every key restated
 # here can be overridden from a later profile cordis.patch.yml layer by id
 # `tool-optimizer`.
@@ -16,6 +16,9 @@
         skipTools: ["read", "write", "edit", "apply_patch", "read_image", "compress", "batch_tools"]
         preservePatterns: []
         optimizeErrorResults: false
+        failureBackoffMs: 120000
+        expandTool: true
+        # README: optimizer_expand only reads local spillDir; host spillStore URIs return hint.
         # batch_tools (safe default allowlist, metadata-only audit)
         batchTool: true
         batchMaxCalls: 8

@@ -23,6 +23,7 @@ async function setup(raw = {}) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'toolopt-v3-'))
   const cfg = {
     batchTool: false,
+    expandTool: false,
     ...raw,
     spillDir: raw.spillDir || path.join(dir, 'spill'),
     statsFile: raw.statsFile || path.join(dir, 'stats.json'),
@@ -373,7 +374,7 @@ test('batch audit is persisted as metadata-only JSONL through telemetry', async 
     }
   }
   const core = apply(ctx, {
-    batchTool: true, allowAllTools: true, batchAllowedTools: ['read'],
+    batchTool: true, expandTool: false, allowAllTools: true, batchAllowedTools: ['read'],
     spillDir: path.join(dir, 'spill'), statsFile: path.join(dir, 'stats.json'),
     callLogFile: path.join(dir, 'calls.jsonl'), batchLogFile: path.join(dir, 'batch-calls.jsonl')
   })

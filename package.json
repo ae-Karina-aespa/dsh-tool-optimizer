@@ -1,9 +1,24 @@
 {
   "name": "dsh-tool-optimizer",
-  "version": "0.3.0",
-  "description": "DeepSeek Harness 工具调用 Token 优化器（0.3.0 安全加固）：白名单准入、输出分类 strict/structured/log、可回读窗口采样、无损 JSON 原始压缩、明文 spill 生命周期清理、batch_tools 部分异常恢复与批次审计；零第三方依赖。",
+  "version": "0.4.0",
+  "description": "DeepSeek Harness 工具调用 Token 优化器（0.4.0）：白名单准入、strict/structured/tabular/log 策略、可回读 spill + optimizer_expand、失败降级、batch 部分异常恢复与审计、零第三方依赖。",
   "license": "MIT",
   "author": "ae-Karina-aespa",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ae-Karina-aespa/dsh-tool-optimizer.git"
+  },
+  "homepage": "https://github.com/ae-Karina-aespa/dsh-tool-optimizer#readme",
+  "bugs": {
+    "url": "https://github.com/ae-Karina-aespa/dsh-tool-optimizer/issues"
+  },
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "token-optimization",
+    "context-compression",
+    "agent"
+  ],
   "type": "module",
   "main": "./lib/index.js",
   "exports": {
@@ -14,6 +29,8 @@
   },
   "files": [
     "lib",
+    "scripts",
+    "assets",
     "cordis.patch.yml",
     "icon.svg",
     "README.md",
@@ -30,6 +47,8 @@
     }
   },
   "scripts": {
-    "test": "node --test test/optimize.test.mjs test/v2.test.mjs test/workload.test.mjs test/v3.test.mjs"
+    "test": "node --test test/optimize.test.mjs test/v2.test.mjs test/workload.test.mjs test/v3.test.mjs test/v4.test.mjs",
+    "demo": "node scripts/demo.mjs",
+    "dashboard": "node scripts/dashboard.mjs"
   }
 }

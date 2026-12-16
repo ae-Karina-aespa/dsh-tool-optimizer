@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>dsh-tool-optimizer dashboard</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f6f7f9; --card:#ffffff; --text:#1f2937; --muted:#6b7280; --line:#e5e7eb; --accent:#2563eb; --good:#047857; --warn:#b45309; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0f172a; --card:#111827; --text:#e5e7eb; --muted:#9ca3af; --line:#1f2937; --accent:#60a5fa; --good:#34d399; --warn:#fbbf24; } }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:32px; background:var(--bg); color:var(--text); font:14px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; }
+  main { max-width:1100px; margin:0 auto; }
+  h1 { margin:0 0 4px; font-size:24px; } h2 { margin:28px 0 10px; font-size:16px; }
+  .muted { color:var(--muted); } .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .card .label { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+  .card .value { font-size:22px; font-weight:700; margin:4px 0 2px; } .card .hint { color:var(--muted); font-size:12px; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  th,td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-size:12px; color:var(--muted); font-weight:600; } tr:last-child td { border-bottom:0; }
+  .tag { display:inline-block; padding:1px 7px; border-radius:999px; border:1px solid var(--line); font-size:12px; color:var(--muted); }
+  .good { color:var(--good); } .warn { color:var(--warn); }
+  footer { margin-top:24px; color:var(--muted); font-size:12px; }
+  code { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>dsh-tool-optimizer dashboard</h1>
+  <div class="muted">Data dir: <code>G:\TEMP\toolopt-demo-6zUT2R</code> · stats updated <code>2026-12-16T20:00:07.124Z</code> · profile <code>n/a</code></div>
+
+  <h2>Summary</h2>
+  <section class="grid">
+    <div class="card"><div class="label">Optimized</div><div class="value">3</div><div class="hint">reversible rewrites</div></div>
+    <div class="card"><div class="label">Deduped</div><div class="value">0</div><div class="hint">identical outputs folded</div></div>
+    <div class="card"><div class="label">Bytes saved</div><div class="value">151.3 KB</div><div class="hint">87.4% of replaced</div></div>
+    <div class="card"><div class="label">Est. tokens saved</div><div class="value">43,021</div><div class="hint">heuristic estimate, not billed tokens</div></div>
+    <div class="card"><div class="label">Lossless / normalized / truncated</div><div class="value">1 / 0 / 2</div><div class="hint">lossiness breakdown</div></div>
+    <div class="card"><div class="label">Hook calls</div><div class="value">5</div><div class="hint">seen 4 · loads 1</div></div>
+    <div class="card"><div class="label">Policy skips</div><div class="value">0 / 1</div><div class="hint">not allowed / strict or sensitive</div></div>
+    <div class="card"><div class="label">Batch calls</div><div class="value">0</div><div class="hint">executed 0 · partial errors 0</div></div>
+    <div class="card"><div class="label">Readback (optimizer_expand)</div><div class="value">0</div><div class="hint">0 lines returned · approx readback/optimized 0.0%</div></div>
+  </section>
+
+  <h2>By tool</h2>
+  <table>
+    <thead><tr><th>Tool</th><th>Optimized</th><th>Deduped</th><th>Bytes before</th><th>Bytes after</th><th>Est. tokens saved</th></tr></thead>
+    <tbody>
+      <tr><td><code>ops_bash</code></td><td>1</td><td>0</td><td>127,203</td><td>7,418</td><td class="good">33,271</td></tr>
+      <tr><td><code>web_fetch</code></td><td>2</td><td>0</td><td>50,054</td><td>14,935</td><td class="good">9,750</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Skip reasons</h2>
+  <table>
+    <thead><tr><th>Reason</th><th>Count</th></tr></thead>
+    <tbody><tr><td>not in allowlist</td><td>0</td></tr><tr><td>strict / sensitive / preserve</td><td>1</td></tr><tr><td>error result preserved</td><td>1</td></tr><tr><td>failure backoff</td><td>0</td></tr><tr><td>skipTools / sensitive name</td><td>0</td></tr><tr><td>non-text / multi-block</td><td>0</td></tr><tr><td>below minChars</td><td>0</td></tr><tr><td>no candidate</td><td>0</td></tr><tr><td>ratio rejected</td><td>0</td></tr><tr><td>min-saving rejected</td><td>0</td></tr><tr><td>token gate rejected</td><td>0</td></tr><tr><td>too large for spill</td><td>0</td></tr></tbody>
+  </table>
+
+  <h2>Recent optimized calls (metadata only)</h2>
+  <table>
+    <thead><tr><th>Time</th><th>Tool</th><th>Action</th><th>Kind / lossiness</th><th>Bytes</th><th>Est. tokens saved</th></tr></thead>
+    <tbody>
+      <tr><td>17/12/2026, 04:00:07</td><td><code>web_fetch</code></td><td>optimized</td><td>table / lossy_truncation</td><td>12,372 → 1,998</td><td class="good">2,878</td></tr>
+      <tr><td>17/12/2026, 04:00:07</td><td><code>web_fetch</code></td><td>optimized</td><td>json-table / lossless</td><td>37,682 → 12,937</td><td class="good">6,872</td></tr>
+      <tr><td>17/12/2026, 04:00:07</td><td><code>ops_bash</code></td><td>optimized</td><td>window / lossy_truncation</td><td>127,203 → 7,418</td><td class="good">33,271</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Recent batch audits (metadata only)</h2>
+  <table>
+    <thead><tr><th>Time</th><th>Batch</th><th>Status</th><th>Total / ok / error / missing / non-text</th><th>Error</th></tr></thead>
+    <tbody>
+      <tr><td colspan="5" class="muted">No batch-calls.jsonl entries yet.</td></tr>
+    </tbody>
+  </table>
+
+  <footer>
+    Token numbers are heuristic estimates (ASCII/3.6 + non-ASCII×0.9), not model-tokenizer or billed tokens; readback overhead and retries are not included. Metadata only: this dashboard never reads tool output content or spilled originals.
+  </footer>
+</main>
+</body>
+</html>

@@ -15,6 +15,7 @@ const BASE_CFG = {
   enabled: true,
   allowAllTools: true,
   batchTool: false,
+  expandTool: false,
   dedupe: true,
   dedupeTtlMs: 600000,
   minChars: 300,

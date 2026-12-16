@@ -21,6 +21,7 @@ async function setup(raw = {}) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'toolopt-work-'))
   const cfg = {
     allowAllTools: true,
+    expandTool: false,
     ...raw,
     spillDir: path.join(dir, 'spill'),
     statsFile: path.join(dir, 'stats.json'),
