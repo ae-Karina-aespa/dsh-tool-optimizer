@@ -13,6 +13,7 @@ import { normalizeConfig, configForTool } from '../lib/config.js'
 
 const BASE_CFG = {
   enabled: true,
+  allowAllTools: true,
   batchTool: false,
   dedupe: true,
   dedupeTtlMs: 600000,
@@ -72,9 +73,10 @@ test('stableStringify sorts keys', () => {
   assert.equal(stableStringify({ b: 1, a: [2, { y: 1, x: 2 }] }), '{"a":[2,{"x":2,"y":1}],"b":1}')
 })
 
-test('flattenPlainText rejects mixed or non-text blocks', () => {
+test('flattenPlainText only accepts a single text block (no concatenation)', () => {
   assert.equal(flattenPlainText([{ type: 'text', text: 'a' }, { type: 'image' }]), undefined)
-  assert.equal(flattenPlainText([{ type: 'text', text: 'a' }, { type: 'text', text: 'b' }]), 'ab')
+  assert.equal(flattenPlainText([{ type: 'text', text: 'a' }, { type: 'text', text: 'b' }]), undefined)
+  assert.equal(flattenPlainText([{ type: 'text', text: 'only block' }]), 'only block')
 })
 
 test('denoise strips ANSI, collapses CR progress, blank runs and repeated lines', () => {
@@ -208,7 +210,7 @@ test('stats file accumulates after debounce', async () => {
 test('strong failure lines win the error budget over noisy mentions', () => {
   const lines = []
   for (let i = 0; i < 500; i++) {
-    if (i > 50 && i < 400) lines.push(`const error${i} = "error handling failure code line ${i} ${'y'.repeat(30)}"`)
+    if (i > 50 && i < 400) lines.push(`INFO error handling failure code line ${i} ${'y'.repeat(30)}`)
     else if (i === 420) lines.push('FATAL: real database migration failed at step 7')
     else lines.push(`INFO working line ${i} ${'z'.repeat(40)}`)
   }
@@ -274,7 +276,7 @@ test('batch_tools executes valid calls, forwards context and formats results', a
       concluded: true
     }
   })
-  const def = createBatchToolDefinition({ batchMaxCalls: 8, batchBlockedTools: ['read_image'], batchAllowedTools: [] }, ctx)
+  const def = createBatchToolDefinition({ batchMaxCalls: 8, batchBlockedTools: ['read_image'], batchAllowedTools: ['ops_bash', 'read'] }, ctx)
   const deferred = []
   let concluded = false
   const exec = {

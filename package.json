@@ -1,25 +1,28 @@
 {
   "name": "dsh-tool-optimizer",
-  "version": "0.2.1",
-  "description": "DeepSeek Harness 工具调用 Token 优化器（0.2.1）：可逆压缩中大型工具输出（自适应窗口修复 1.5k-8k 死区）、重复输出折叠、batch_tools 批量调用（含清单工作流提示）、分档预设、逐工具覆盖、启动/调用诊断统计与逐次审计日志；零第三方依赖。",
+  "version": "0.3.0",
+  "description": "DeepSeek Harness 工具调用 Token 优化器（0.3.0 安全加固）：白名单准入、输出分类 strict/structured/log、可回读窗口采样、无损 JSON 原始压缩、明文 spill 生命周期清理、batch_tools 部分异常恢复与批次审计；零第三方依赖。",
   "license": "MIT",
-  "author": "local",
+  "author": "ae-Karina-aespa",
   "type": "module",
   "main": "./lib/index.js",
   "exports": {
     ".": "./lib/index.js",
     "./optimize": "./lib/optimize.js",
+    "./policy": "./lib/policy.js",
     "./package.json": "./package.json"
   },
   "files": [
     "lib",
     "cordis.patch.yml",
     "icon.svg",
-    "README.md"
+    "README.md",
+    "SECURITY.md",
+    "LICENSE"
   ],
   "engines": {
     "node": ">=22",
-    "dsh": "^0.3.0-rc.2"
+    "dsh": ">=0.3.0-rc.2 <0.4.0"
   },
   "dsh": {
     "bundle": {
@@ -27,6 +30,6 @@
     }
   },
   "scripts": {
-    "test": "node --test"
+    "test": "node --test test/optimize.test.mjs test/v2.test.mjs test/workload.test.mjs test/v3.test.mjs"
   }
 }

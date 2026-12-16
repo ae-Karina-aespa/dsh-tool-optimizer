@@ -1,4 +1,4 @@
-# dsh-tool-optimizer bundle layer (v0.2.0).
+# dsh-tool-optimizer bundle layer (v0.3.0).
 # Inserts one host-side plugin row into the profile roster. Every key restated
 # here can be overridden from a later profile cordis.patch.yml layer by id
 # `tool-optimizer`.
@@ -9,11 +9,23 @@
         enabled: true
         shadowMode: false
         profile: balanced
+        # tool admission (allowlist first; ops_bash/unknown tools need explicit opt-in)
+        allowTools: ["web_fetch", "web_search"]
+        allowAllTools: false
+        sensitiveTools: []
+        skipTools: ["read", "write", "edit", "apply_patch", "read_image", "compress", "batch_tools"]
+        preservePatterns: []
+        optimizeErrorResults: false
+        # batch_tools (safe default allowlist, metadata-only audit)
         batchTool: true
         batchMaxCalls: 8
-        batchBlockedTools: ["batch_tools", "ask_user_question", "present", "send_message", "read_image"]
-        batchAllowedTools: []
+        batchBlockedTools: ["batch_tools", "ask_user_question", "present", "send_message", "read_image", "screenshot"]
+        batchAllowedTools: ["read", "glob", "grep", "list_dir", "web_fetch", "web_search"]
         batchWorkflowGuidance: true
+        batchLog: true
+        batchLogFile: ""
+        batchLogMaxBytes: 1000000
+        # transforms
         dedupe: true
         dedupeTtlMs: 600000
         minChars: 1500
@@ -23,14 +35,18 @@
         tailLines: 35
         maxErrorLines: 30
         maxLineChars: 320
+        maxSampleLines: 12
         minSavingChars: 300
         keepRatioMax: 0.80
         maxSpillBytes: 4000000
+        spillRetentionMs: 604800000
+        maxSpillTotalBytes: 209715200
+        spillCleanupIntervalMs: 3600000
         denoise: true
         jsonCompact: true
         jsonTable: true
-        skipTools: ["read", "write", "edit", "apply_patch", "read_image", "compress"]
         toolOverrides: {}
+        # telemetry
         callLog: true
         callLogFile: ""
         callLogMaxBytes: 1000000

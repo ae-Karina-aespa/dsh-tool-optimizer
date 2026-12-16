@@ -8,7 +8,7 @@ import { normalizeConfig, configForTool } from '../lib/config.js'
 import { createBatchToolDefinition } from '../lib/batch-tool.js'
 
 const CFG = {
-  enabled: true, batchTool: false, dedupe: true, dedupeTtlMs: 600000,
+  enabled: true, allowAllTools: true, batchTool: false, dedupe: true, dedupeTtlMs: 600000,
   minChars: 300, errorMinChars: 400, budgetChars: 3000, headLines: 30, tailLines: 15,
   maxErrorLines: 10, maxLineChars: 200, minSavingChars: 200, keepRatioMax: 0.75,
   maxSpillBytes: 4000000, denoise: true, jsonCompact: true, jsonTable: true,
