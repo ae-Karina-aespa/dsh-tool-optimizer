@@ -1,0 +1,32 @@
+{
+  "name": "dsh-tool-optimizer",
+  "version": "0.2.1",
+  "description": "DeepSeek Harness 工具调用 Token 优化器（0.2.1）：可逆压缩中大型工具输出（自适应窗口修复 1.5k-8k 死区）、重复输出折叠、batch_tools 批量调用（含清单工作流提示）、分档预设、逐工具覆盖、启动/调用诊断统计与逐次审计日志；零第三方依赖。",
+  "license": "MIT",
+  "author": "local",
+  "type": "module",
+  "main": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./optimize": "./lib/optimize.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "cordis.patch.yml",
+    "icon.svg",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22",
+    "dsh": "^0.3.0-rc.2"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

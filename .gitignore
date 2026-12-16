@@ -1,0 +1,9 @@
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
+# 本地运行态统计与原文溢出（可能含用户会话内容，绝不入库）
+tool-optimizer/
+spill/
+# 审计原始数据快照
+reports/data/
