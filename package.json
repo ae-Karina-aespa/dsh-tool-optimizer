@@ -1,7 +1,7 @@
 {
   "name": "dsh-tool-optimizer",
-  "version": "0.4.0",
-  "description": "DeepSeek Harness 工具调用 Token 优化器（0.4.0）：白名单准入、strict/structured/tabular/log 策略、可回读 spill + optimizer_expand、失败降级、batch 部分异常恢复与审计、零第三方依赖。",
+  "version": "0.4.1",
+  "description": "DeepSeek Harness 工具调用 Token 优化器（0.4.1）：白名单准入、strict/structured/tabular/log 策略、可回读 spill + optimizer_expand、失败降级、batch_tools 清单式批量工作流（系统提示 guidance + 真实 DSH 工具白名单）、零第三方依赖。",
   "license": "MIT",
   "author": "ae-Karina-aespa",
   "repository": {
@@ -47,7 +47,7 @@
     }
   },
   "scripts": {
-    "test": "node --test test/optimize.test.mjs test/v2.test.mjs test/workload.test.mjs test/v3.test.mjs test/v4.test.mjs",
+    "test": "node --test test/optimize.test.mjs test/v2.test.mjs test/workload.test.mjs test/v3.test.mjs test/v4.test.mjs test/v5.test.mjs",
     "demo": "node scripts/demo.mjs",
     "dashboard": "node scripts/dashboard.mjs"
   }

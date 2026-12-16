@@ -1,4 +1,4 @@
-# dsh-tool-optimizer 0.4.0
+# dsh-tool-optimizer 0.4.1
 
 > 我不太懂代码，查到现在占用token最多的行为是工具调用，查了一下GitHub库发现类似的插件比较少，所以让deep seek自行写了一个节约工具调用和优化chatcut？的小插件来剩token，经过少量任务监测来看，节约token的量还是挺可观的，具体还需要看到的大家自行测试，因为担心插件影响原模型工作效率和质量，所以也监测了，暂时没发现会导致效率和质量降低的迹象。
 
@@ -6,7 +6,7 @@ DeepSeek Harness（DSH）本地插件：在工具结果进入模型上下文前�
 
 > **准确说法**：插件压缩的是模型可见文本，可能是**无损重编码**、**有损规范化**或**有损截断**；被替换的完整原文会先写入 spillStore/本地 spill 目录，可用 `optimizer_expand`（或 `read/grep`）按行号回读。回读会增加工具调用和上下文开销，不等于“任务一定零影响”。
 
-- 版本：`0.4.0`
+- 版本：`0.4.1`
 - 语言/依赖：纯 JavaScript ESM（插件源码要求 Node ≥22），**零第三方依赖、零 `@deepseek-ai/*` import**
 - 插件自身：无网络请求、无子进程、无遥测上传
 - 许可：MIT（见 `LICENSE`）
@@ -46,6 +46,13 @@ scripts/
 ```
 
 依赖方向：`index → {config, telemetry, spill, optimizer, batch-tool, expand-tool}`；`optimize → {policy, tokens, transforms}`；`policy → {transforms/table}`（仅表格检测）；纯函数不依赖 Cordis。
+
+## 0.4.1 修复：让 batch_tools 真正被模型使用（清单式批量工作流）
+
+- **系统提示注入**：通过 DSH 官方 `ToolDefinition.guidance` 注册 `tool:batch_tools` 系统提示段（order `TOOL_WORKFLOW`），明确要求模型「先写清单 → 每轮把独立调用放进一个 batch_tools 批次 → 逐条核对 OK/ERROR/MISSING 后继续」；`batchWorkflowGuidance: false` 可关闭。此前只有一段工具 description，模型根本没调用。
+- **默认批量白名单改为真实 DSH 工具名**：旧默认 `read/glob/grep/list_dir` 在 DSH 里并不存在（实际是 ops_*），等于默认白名单几乎全废；现为 `ops_glob / ops_grep / ops_inspect_local_file / ops_status / job_list / job_output / list_agents / read / glob / grep / list_dir / web_fetch / web_search`（仍不含 ops_bash/write/edit，需显式 opt-in）。
+- **description 强化**：首句改为 "PREFER THIS over separate calls..."，并动态列出可批量工具；支持用 `batchAllowedTools: ["ops_bash", ...]` 对本机显式开启 bash 批量。
+- 测试：新增 `v5.test.mjs` 6 项（guidance 结构、真实工具名白名单、opt-in、注册、批量执行、非白名单拒绝），共 60 项。
 
 ## 0.4.0 新增
 
@@ -120,7 +127,7 @@ scripts/
 
 ### 6. `batch_tools` 语义契约
 
-- **默认只允许安全只读/低副作用工具**：`read, glob, grep, list_dir, web_fetch, web_search`；`ops_bash/write/edit/send_message` 等**默认拒绝**，需显式加入 `batchAllowedTools` 或设 `['*']`（不推荐）
+- **默认只允许安全只读/低副作用工具**：`ops_glob, ops_grep, ops_inspect_local_file, ops_status, job_list, job_output, list_agents, read, glob, grep, list_dir, web_fetch, web_search`；`ops_bash/write/edit/send_message` 等**默认拒绝**，需显式加入 `batchAllowedTools` 或设 `['*']`（不推荐）
 - **审批与取消由宿主负责**：内部调用通过宿主 `ctx.tools.execute()` 发出，透传 `signal`、`agent`、`toolStep`；插件不合并审批，不绕过宿主策略/守卫
 - **执行顺序/并发由宿主决定**；插件不假设并行或串行，不维护共享可变状态
 - **预检查失败 = 整批不执行**（空、超数量、黑名单、不在白名单、参数不可序列化）
@@ -160,7 +167,7 @@ scripts/
 | 回读工具 | `expandTool` | `true` |
 | 原文存储 | `maxSpillBytes` / `spillRetentionMs` / `maxSpillTotalBytes` / `spillCleanupIntervalMs` / `spillDir` | 4000000 / 7 天 / 200MB / 1 小时 / 默认 `~/.dsh/tool-optimizer/spill` |
 | 逐工具 | `toolOverrides` | `{}` |
-| 批量 | `batchTool` / `batchMaxCalls` / `batchBlockedTools` / `batchAllowedTools` / `batchWorkflowGuidance` | true / 8 / 见 yml / `["read","glob","grep","list_dir","web_fetch","web_search"]` / true |
+| 批量 | `batchTool` / `batchMaxCalls` / `batchBlockedTools` / `batchAllowedTools` / `batchWorkflowGuidance` | true / 8 / 见 yml / `["ops_glob","ops_grep","ops_inspect_local_file","ops_status","job_list","job_output","list_agents","read","glob","grep","list_dir","web_fetch","web_search"]` / true |
 | 审计 | `callLog` / `callLogFile` / `callLogMaxBytes` / `batchLog` / `batchLogFile` / `batchLogMaxBytes` / `statsFile` | true / `calls.jsonl` / 1000000 / true / `batch-calls.jsonl` / 1000000 / `stats.json` |
 
 `toolOverrides` 支持键：`enabled, minChars, errorMinChars, budgetChars, headLines, tailLines, maxErrorLines, maxLineChars, maxSampleLines, minSavingChars, keepRatioMax, maxSpillBytes, denoise, jsonCompact, jsonTable, dedupe, dedupeTtlMs, optimizeErrorResults`。
@@ -179,16 +186,16 @@ toolOverrides:
 
 ```powershell
 cd F:\deepseek\local-plugins\dsh-tool-optimizer
-npm test          # 54 项
+npm test          # 60 项
 npm run demo      # 生成 demo/DEMO-OUTPUT.md + demo/dashboard.html
 npm run dashboard -- --dir C:\Users\Lenovo\.dsh\tool-optimizer --out .\tool-optimizer-dashboard.html
 ```
 
-当前 54 项全部通过：`optimize.test.mjs` 18、`v2.test.mjs` 5、`workload.test.mjs` 5、`v3.test.mjs` 18、`v4.test.mjs` 8（expand 回读、宿主 spill 降级、失败退避、表格压缩、括号文本误判、dashboard 转义/渲染）。
+当前 60 项全部通过：`optimize.test.mjs` 18、`v2.test.mjs` 5、`workload.test.mjs` 5、`v3.test.mjs` 18、`v4.test.mjs` 8（expand 回读、宿主 spill 降级、失败退避、表格压缩、括号文本误判、dashboard 转义/渲染）、`v5.test.mjs` 6（batch guidance 注入、真实 DSH 工具白名单、opt-in 批量执行）。
 
 已知未覆盖：真实模型 tokenizer/任务正确性 A/B、DSH 0.3.0-rc.3 完整回归、宿主 `spillStore` 远程实现行为、磁盘满/权限错误专项（host spill 抛错回退本地已有测试）。
 
-### 真实会话回放（0.4.0，单轮 turn 42）
+### 真实会话回放（0.4.0 数据，0.4.1 未改变压缩策略）
 
 - 默认安全配置：88 次 hook 调用中 44 次 `skippedNotAllowed`，0 次优化（本轮主要工具是 `ops_bash`/`write`，不在默认白名单；这是安全默认的预期结果）。
 - opt-in `allowAllTools: true` + `failureBackoffMs: 0`：8 条达到 minChars，7 条优化，字节 25,303 → 16,890（-33.2%），估算省 2,330 tokens；spill 回读校验 `exact=true`。旧 0.2.1 installed 版本同轮回放为 8 条/26,955→16,545/估算 2,892 tokens；0.4.0 更保守（跳过 compress/代码/敏感等）所以略低。
@@ -203,15 +210,15 @@ dsh plugin --profile web add github:ae-Karina-aespa/dsh-tool-optimizer
 # 桌面 profile 请替换 --profile desktop
 ```
 
-> 也可以手动使用仓库内 `dsh-tool-optimizer-0.4.0.tgz`。npm 包尚未发布（本环境无 npm 登录态）；仓库 package.json 已补齐 `repository/homepage/bugs/keywords`，便于后续 `npm publish` 与市场索引。
+> 也可以手动使用仓库内 `dsh-tool-optimizer-0.4.1.tgz`。npm 包尚未发布（本环境无 npm 登录态）；仓库 package.json 已补齐 `repository/homepage/bugs/keywords`，便于后续 `npm publish` 与市场索引。
 
 手动步骤：
 
 ```powershell
 cd F:\deepseek\local-plugins\dsh-tool-optimizer
 npm pack
-# 产物 dsh-tool-optimizer-0.4.0.tgz
-# 复制到 profile 的 local-tarballs，更新 profile/package.json 依赖为 file:./local-tarballs/dsh-tool-optimizer-0.4.0.tgz
+# 产物 dsh-tool-optimizer-0.4.1.tgz
+# 复制到 profile 的 local-tarballs，更新 profile/package.json 依赖为 file:./local-tarballs/dsh-tool-optimizer-0.4.1.tgz
 # 解包到 C:\Users\Lenovo\.dsh\profiles\desktop\node_modules\dsh-tool-optimizer
 # 完全退出重启 DeepSeek Harness
 ```
