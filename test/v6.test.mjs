@@ -535,36 +535,37 @@ test('quality gate validates lossless JSON field coverage', () => {
   assert.ok(badCol.issues.some(i => i.startsWith('json-table-missing-col:')), badCol.issues.join(','))
 })
 
-test('batch guidance derives ops_bash example from actual allowlist (default excludes bash)', () => {
+test('batch guidance derives pwsh example from actual allowlist (default excludes shell)', () => {
   const ctx = { tools: { execute: async () => ({ results: [] }) } }
   const def = createBatchToolDefinition(normalizeConfig({}), ctx, () => {}, {})
-  // Default allowlist must not advertise ops_bash anywhere in prompt text.
+  // Default allowlist must not advertise shell or legacy ops_* names anywhere in prompt text.
+  assert.equal(def.description.includes('pwsh'), false, def.description)
+  assert.equal((def.guidance?.text || '').includes('pwsh'), false, def.guidance?.text)
   assert.equal(def.description.includes('ops_bash'), false, def.description)
-  assert.equal((def.guidance?.text || '').includes('ops_bash'), false, def.guidance?.text)
   // But the safe read-only examples that ARE allowed must still be present.
-  assert.ok(def.description.includes('ops_glob'), def.description)
+  assert.ok(def.description.includes('glob'), def.description)
 })
 
-test('batch guidance includes ops_bash example only when bash is batchable', () => {
+test('batch guidance includes pwsh example only when shell is batchable', () => {
   const ctx = { tools: { execute: async () => ({ results: [] }) } }
   const cfg = normalizeConfig({
-    allowTools: ['web_fetch', 'web_search', 'ops_bash'],
-    batchAllowedTools: ['ops_bash', 'ops_glob', 'web_fetch']
+    allowTools: ['web_fetch', 'web_search', 'pwsh'],
+    batchAllowedTools: ['pwsh', 'glob', 'web_fetch']
   })
   const def = createBatchToolDefinition(cfg, ctx, () => {}, {})
-  assert.ok(def.description.includes('ops_bash'), def.description)
-  assert.ok((def.guidance?.text || '').includes('ops_bash'), def.guidance?.text)
+  assert.ok(def.description.includes('pwsh'), def.description)
+  assert.ok((def.guidance?.text || '').includes('pwsh'), def.guidance?.text)
   const m = def.description.match(/Batchable allowlist: (.*?)\./)
-  assert.ok(m && m[1].includes('ops_bash'), m && m[1])
+  assert.ok(m && m[1].includes('pwsh'), m && m[1])
 })
 
 test('batch guidance example never lists a tool outside the allowlist', () => {
   const ctx = { tools: { execute: async () => ({ results: [] }) } }
-  const cfg = normalizeConfig({ batchAllowedTools: ['ops_grep', 'web_search'] })
+  const cfg = normalizeConfig({ batchAllowedTools: ['grep', 'web_search'] })
   const def = createBatchToolDefinition(cfg, ctx, () => {}, {})
   const ex = def.description.match(/\(e\.g\. (.*?)\)/)
   assert.ok(ex, def.description)
-  assert.ok(ex[1].includes('ops_grep') && ex[1].includes('web_search'), ex[1])
-  assert.equal(ex[1].includes('ops_bash'), false, ex[1])
-  assert.equal(ex[1].includes('ops_glob'), false, ex[1])
+  assert.ok(ex[1].includes('grep') && ex[1].includes('web_search'), ex[1])
+  assert.equal(ex[1].includes('pwsh'), false, ex[1])
+  assert.equal(ex[1].includes('glob'), false, ex[1])
 })

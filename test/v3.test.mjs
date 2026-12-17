@@ -62,7 +62,7 @@ async function flushStats(core) {
 
 test('default config: allowlist-first, safe batch list, batch_tools skipped, error results preserved', () => {
   const cfg = normalizeConfig({})
-  assert.deepEqual(cfg.allowTools, ['web_fetch', 'web_search'])
+  assert.deepEqual(cfg.allowTools, ['web_fetch', 'web_search', 'pwsh', 'grep', 'glob'])
   assert.equal(cfg.allowAllTools, false)
   assert.equal(cfg.optimizeErrorResults, false)
   assert.ok(cfg.skipTools.includes('batch_tools'))

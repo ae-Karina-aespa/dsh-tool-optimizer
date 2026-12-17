@@ -41,7 +41,8 @@ function failOnceThenOk(name) {
 test('normalizeConfig exposes an explicit batchRetryTools list', () => {
   const defaults = normalizeConfig({})
   assert.ok(Array.isArray(defaults.batchRetryTools))
-  assert.ok(defaults.batchRetryTools.includes('ops_glob'))
+  assert.ok(defaults.batchRetryTools.includes('glob'))
+  assert.ok(defaults.batchRetryTools.includes('pwsh') === false)
   const custom = normalizeConfig({ batchRetryTools: ['custom_read'], batchAllowedTools: ['custom_read'] })
   assert.deepEqual(custom.batchRetryTools, ['custom_read'])
   const explicitEmpty = normalizeConfig({ batchRetryTools: [] })

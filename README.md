@@ -1,4 +1,4 @@
-# dsh-tool-optimizer 0.5.1
+# dsh-tool-optimizer 0.6.0
 
 > 我不太懂代码，查到现在占用token最多的行为是工具调用，查了一下GitHub库发现类似的插件比较少，所以让deep seek自行写了一个节约工具调用和优化chatcut？的小插件来剩token，经过少量任务监测来看，节约token的量还是挺可观的，具体还需要看到的大家自行测试，因为担心插件影响原模型工作效率和质量，所以也监测了，暂时没发现会导致效率和质量降低的迹象。
 
@@ -6,10 +6,21 @@ DeepSeek Harness（DSH）本地插件：在工具结果进入模型上下文前�
 
 > **准确说法**：插件压缩的是模型可见文本，可能是**无损重编码**、**有损规范化**或**有损截断**；被替换的完整原文会先写入 spillStore/本地 spill 目录（附 SHA-256 校验），可用 `optimizer_expand`（或 `read/grep`）按行号回读。回读会增加工具调用和上下文开销，不等于“任务一定零影响”。
 
-- 版本：`0.5.1`（修复 `batch_tools` 引导与默认白名单不一致；其余能力同 0.5.0）
+- 版本：`0.6.0`（工具生态适配：运行时 registry 验证 + `pwsh/grep/glob` 专用策略 + `toolEcology` 观测；未做真实 DSH 重启任务实跑）
 - 语言/依赖：纯 JavaScript ESM（插件源码要求 Node ≥22），**零第三方依赖、零 `@deepseek-ai/*` import**
 - 插件自身：无网络请求、无子进程、无遥测上传
 - 许可：MIT（见 `LICENSE`）
+
+## 0.6.0 工具生态适配（优先于下方 0.5.1 历史说明）
+
+- **运行时工具适配层**：新增 `lib/tool-adapter.js` + `lib/host-tool-baseline.js`，通过 `ctx.tools.getAll()` 读取真实注册列表，并以「注册名 + 规范化 parameters schema SHA-256」与审计快照比对；未知工具、schema 变化、配置了但宿主不存在的工具均保守跳过并记录明确原因。
+- **默认准入迁移到真实工具名**：默认 `allowTools` 为 `web_fetch / web_search / pwsh / grep / glob`；`skipTools` 额外默认保护 `send_message`；`search_context` 默认不进入 allowTools（显式 opt-in 才可评估）。旧 `ops_bash / ops_glob / ops_grep / ops_status / ops_inspect_local_file / list_dir` **不自动映射**，只作为诊断提示。
+- **专用输出策略**：`pwsh` 保留完整 stderr、退出/超时/信号/截断标记、全部强错误行和代码/异常上下文；`grep` 保留表头、文件路径、行号、匹配文本、尾注与缺失块中的强错误匹配；`glob` 保留精确路径、原始顺序和宿主页脚。三者均有独立质量校验，不削弱原有强错误/JSON 校验。
+- **批处理/重试仍独立**：默认 `batchAllowedTools` / `batchRetryTools` 只使用真实只读工具名，**不含 `pwsh`**；把 `pwsh` 加入压缩白名单不会自动获得批处理或重试资格。
+- **观测扩展**：`stats.json` 升至 v4（兼容 v1–v3 读取），新增 `toolEcology`（宿主注册数、遇到的工具数、配置缺失/未配置工具、匹配率、逐工具输出/候选/实际压缩字节、跳过原因、净估算 token）与 `readbackByTool`（回读归因到来源工具）。保留 `calls.jsonl` 只记优化/去重事件的旧语义。
+- **测试**：原 90 项 + 新增 v8 12 项 = **102/102 通过**；模拟宿主实跑记录在 `validation/simulated-host/result.json`。真实 DSH 重启任务实跑尚未执行，不宣称已完成运行验证。
+- **发布说明**：`0.6.0` 为功能/默认策略变更的 minor 版本（相对 0.5.1）：默认准入从旧 `ops_*` 迁移到真实 `pwsh/grep/glob`，并新增兼容/观测层；升级前请按 `reports/MIGRATION_ROLLBACK.md` 迁移配置并重启 DSH。
+- **下方历史章节中关于 `ops_*` 默认值、旧 `allowTools`/`batchAllowedTools` 的描述已被本节覆盖**（保留用于追溯 0.5.1 历史）。
 
 ## 实测数据（第二次 Blender 建模任务，0.2.x 期间监测）
 
