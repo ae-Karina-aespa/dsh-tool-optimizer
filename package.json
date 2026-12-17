@@ -1,7 +1,7 @@
 {
   "name": "dsh-tool-optimizer",
   "version": "0.5.1",
-  "description": "DeepSeek Harness 工具调用 Token 优化器（0.5.1）：白名单准入、策略路由（JSON/日志/搜索/表格/代码/Diff/媒体/超长）、可回读 spill + optimizer_expand（SHA-256 校验）、净节省账本（gross/readback/schema 开销/账单不可得）、Token 预算（单结果/单轮）、batch_tools 任务调度（dependsOn 波次/重复检测/失败重试/部分恢复）、质量保护层与 strict 模式、零第三方依赖。",
+  "description": "DeepSeek Harness 工具调用 Token 优化器（0.5.1，兼容 0.3.0-rc.2 ~ rc.4）：白名单准入、策略路由（JSON/日志/搜索/表格/代码/Diff/媒体/超长）、可回读 spill + optimizer_expand（SHA-256 校验）、净节省账本（gross/readback/schema 开销/账单不可得）、Token 预算（单结果/单轮）、batch_tools 任务调度（dependsOn 波次/重复检测/失败重试/部分恢复）、质量保护层与 strict 模式、零第三方依赖。",
   "license": "MIT",
   "author": "ae-Karina-aespa",
   "repository": {
@@ -51,7 +51,7 @@
     }
   },
   "scripts": {
-    "test": "node --test test/optimize.test.mjs test/v2.test.mjs test/workload.test.mjs test/v3.test.mjs test/v4.test.mjs test/v5.test.mjs test/v6.test.mjs",
+    "test": "node --test test/optimize.test.mjs test/v2.test.mjs test/workload.test.mjs test/v3.test.mjs test/v4.test.mjs test/v5.test.mjs test/v6.test.mjs test/v7.test.mjs",
     "demo": "node scripts/demo.mjs",
     "dashboard": "node scripts/dashboard.mjs"
   }

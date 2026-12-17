@@ -31,6 +31,9 @@
         batchScheduling: true
         batchMaxRetries: 0
         batchRetrySideEffects: false
+        # Retry permission is separate from batch access: adding a custom tool to
+        # batchAllowedTools does NOT grant automatic retries until listed here.
+        batchRetryTools: ["ops_glob", "ops_grep", "ops_inspect_local_file", "ops_status", "job_list", "job_output", "list_agents", "read", "glob", "grep", "list_dir", "web_fetch", "web_search"]
         batchDedupe: true
         batchMaxParallel: 0
         # 0.5.0 strategy router

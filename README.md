@@ -33,8 +33,15 @@ DeepSeek Harness（DSH）本地插件：在工具结果进入模型上下文前�
 | 项目 | 要求 / 实测 |
 |---|---|
 | 插件源码 Node | `>=22`（`package.json` 声明） |
-| DSH 版本 | 本机实测 `0.3.0-rc.2`；`engines.dsh` 声明 `>=0.3.0-rc.2 <0.4.0` |
-| DSH 官方主分支参考 | 评审时官方主分支 `package.json` 已是 `0.3.0-rc.3`，并声明 Node `^24.22.3 || >=26.13.1`；安装前请以宿主自身要求为准。**本版本未在 rc.3 上做完整回归** |
+| DSH 版本 | 本机开发实测基于 `0.3.0-rc.2`；`engines.dsh` 声明 `>=0.3.0-rc.2 <0.4.0`，覆盖 rc.2 / rc.3 / **rc.4** |
+| DSH 最新正式预发布 | `0.3.0-rc.4`（2026-12-17）；相对 rc.3 仅做 Bash `description` 可选化的运行时/UI 修正与版本号更新，未改 post-execute、ToolDefinition.guidance、ctx.tools.execute 等插件依赖的 API |
+| DSH 官方主分支参考 | 官方主分支 Node 要求 `^24.22.3 || >=26.13.1`；安装前以宿主自身要求为准。**rc.3 / rc.4 未做完整任务级回归**，但已做差异审阅与 rc.4 参数透传测试 |
+
+### DSH 0.3.0-rc.4 兼容性（2026-12-17）
+
+- rc.4 相对 rc.3 的功能差异仅一项：Bash 工具执行时允许省略 `description` 参数；其余约 300 个变更文件是各包版本号同步，另有 4 个 UI/tool-card 文件。经审阅，**插件依赖的三个契约均未变化**：`ctx.on('tools/post-execute')`、`ctx.tools.execute()`、`ToolDefinition.guidance`。
+- 因此插件代码与 `engines.dsh` 范围无需修改；`batch_tools` 对子工具 `arguments` 始终原样透传，不会强制注入 `description`，rc.4 下 `{ cmd: "..." }` 可直接运行。测试 `test/v7.test.mjs` 新增 rc.4 兼容性断言（无 description 的 ops_bash 调用原样转发）。
+- 这项更新只改善与新版 Bash 参数的兼容，**不改变默认白名单**：包默认仍不对 `ops_bash` 做压缩/批量准入，本机需 profile 显式开启。
 
 ## 架构（v5，按层拆分）
 
@@ -165,7 +172,7 @@ scripts/
 - **审批与取消由宿主负责**：内部调用通过宿主 `ctx.tools.execute()` 发出，透传 `signal`、`agent`、`toolStep`；插件不合并审批，不绕过宿主策略/守卫
 - **调度（0.5.0）**：每条调用可选 `dependsOn: [1-based indices]`，按拓扑波次执行（同波调用交给宿主 `executeToolBatch`：并发安全工具并行、独占工具 barrier；`batchMaxParallel > 0` 时透传 `maxParallelToolCalls`）；不假设宿主一定并行
 - **重复检测**：同一批内 `(tool, 规范化 arguments)` 相同只执行一次，后续标记 `DUPLICATE of [n]` 且不返回重复内容（`batchDedupe: false` 可关）
-- **失败重试**：失败/缺失的只读白名单工具可按 `batchMaxRetries`（默认 **0=关**）或单条 `retries` 独立重试；`batchRetrySideEffects` 默认 false，`ops_bash` 等副作用工具不会自动重试
+- **失败重试**：失败/缺失的工具可按 `batchMaxRetries`（默认 **0=关**）或单条 `retries` 独立重试；重试资格来自**独立的** `batchRetryTools`（默认与已知只读白名单相同），`batchRetrySideEffects` 默认 false，`ops_bash` 等副作用工具不会自动重试。**把自定义工具加入 `batchAllowedTools` 只授予批量调用资格，不授予重试资格**；需要重试请同时加入 `batchRetryTools`。被策略拒绝的重试计入 `batchRetryPolicyDenied`。
 - **依赖失败传播**：某调用依赖的前置结果为 ERROR/MISSING/SKIPPED 时，该调用不执行并标记 `SKIPPED (dependency #n failed; not executed)`
 - **预检查失败 = 整批不执行**（空、超数量、黑名单、不在白名单、参数不可序列化、非法 `dependsOn`、依赖环）
 - **宿主执行阶段失败**：按宿主返回的逐项结果展示；每项明确 `OK / ERROR / MISSING RESULT / NON-TEXT / DUPLICATE / SKIPPED`
@@ -193,13 +200,30 @@ scripts/
 - `expandCalls` / `expandLinesReturned` 仍为本地元数据；`expandCalls/optimized` 仅为近似回读率，回读 token 估算已用于扣减 net
 - 节省数字**没有计入**模型因回读 spill 产生的额外 tool call 轮次、重试/步数变化、真实 tokenizer 差异与宿主缓存变化；净收益可能低于静态输出缩减
 - 工具输出只是整个请求上下文的一部分；不要只引用字节降幅宣传整体效果
-- 本版本仍未做真实模型 A/B 任务正确性回归；只有 84 项单元/模拟宿主测试（见下）
+- 本版本仍未做真实模型 A/B 任务正确性回归；已发布包 84 项测试，工作区未发布改动后为 89 项（新增 5 项，见下）
 
 ## 0.5.1 修复：batch_tools 引导与默认白名单一致
 
 0.5.0 的 `batch_tools` 描述/system guidance **硬编码**了 "e.g. several ops_bash checks"，但包默认 `batchAllowedTools` 不含 `ops_bash`（安全设计：副作用工具需显式开启）。结果是默认配置下模型被引导"把多个 bash 放进批次"，执行前却被准入检查拒绝——引导与准入自相矛盾。
 
 0.5.1 改为**按实际白名单动态生成举例**：只有 `ops_bash` 真在 `batchAllowedTools`（或 `*`）里，才在引导中推荐它；否则只举白名单里真实存在的只读工具。**仅改引导文本，不改准入逻辑、不放宽默认白名单**，副作用/bash 仍需用户显式开启（见 `batchAllowedTools` / `batchRetrySideEffects`）。本机此前已通过 profile patch 开启 ops_bash，行为不受影响。
+
+### 0.5.1 之后的源码改动（仍标 0.5.1，暂未打新 tgz）
+
+两处来自源码复核的改进已在 GitHub 源码中提供，但**未升版本、未发官方帖、未重打 0.5.1 tgz**：
+
+1. **重试授权与批量授权分离**：`retryAllowed()` 不再引用硬编码的 `DEFAULT_BATCH_ALLOWED_TOOLS`，改为读取显式 `batchRetryTools`；自定义只读工具加入 `batchAllowedTools` 后，还需加入 `batchRetryTools` 才会自动重试。策略拒绝计数 `batchRetryPolicyDenied`。
+2. **三层归因数据**：`stats.skipByTool[tool][reason]` 按工具记录每一种跳过原因（`skippedNotAllowed`、`belowMinChars`、`qualityRejected` 等），并补齐 `spillFailed` / `finalRatioRejected` / `finalMinSavingRejected` / `finalTokenRejected`。`calls.jsonl` 语义不变，仍只记录实际优化/去重，不混入跳过记录。
+
+三层分别看哪里：
+
+| 层 | 问题 | 数据来源 |
+|---|---|---|
+| ① 模型选择 | 模型是否调用 Bash / batch_tools | DSH 会话日志的 tool call 轨迹（插件不决定模型选择） |
+| ② 批量准入 | batch_tools 是否接受该工具 | `stats.batchRejectedCalls` + `batch-calls.jsonl` 的 `rejected_precheck` 与逐条 `error: not in batchAllowedTools` |
+| ③ 压缩准入 | 工具结果是否进入压缩器 | `stats.skipByTool`、`stats.byTool`、`calls.jsonl` |
+
+默认包仍不把 `ops_bash` 放进 `allowTools` / `batchAllowedTools`；本机 profile 可显式开启。未做真实模型 A/B 前，不把任何一层的变化归因成费用节省。
 
 ## 配置项（profile `cordis.patch.yml` 按 id `tool-optimizer` 覆盖）
 
@@ -214,7 +238,7 @@ scripts/
 | 原文存储 | `maxSpillBytes` / `spillRetentionMs` / `maxSpillTotalBytes` / `spillCleanupIntervalMs` / `spillDir` | 4000000 / 7 天 / 200MB / 1 小时 / 默认 `~/.dsh/tool-optimizer/spill` |
 | 逐工具 | `toolOverrides` | `{}` |
 | 批量 | `batchTool` / `batchMaxCalls` / `batchBlockedTools` / `batchAllowedTools` / `batchWorkflowGuidance` | true / 8 / 见 yml / `["ops_glob","ops_grep","ops_inspect_local_file","ops_status","job_list","job_output","list_agents","read","glob","grep","list_dir","web_fetch","web_search"]` / true |
-| 批量调度（0.5.0） | `batchScheduling` / `batchMaxRetries` / `batchRetrySideEffects` / `batchDedupe` / `batchMaxParallel` | true / 0（关） / false / true / 0（宿主默认） |
+| 批量调度（0.5.0） | `batchScheduling` / `batchMaxRetries` / `batchRetrySideEffects` / `batchRetryTools` / `batchDedupe` / `batchMaxParallel` | true / 0（关） / false / 同默认批量只读白名单 / true / 0（宿主默认） |
 | 策略路由（0.5.0） | `strategyRouter` / `uncertainSkip` / `searchWindow` / `searchTopResults` / `sectionIndex` / `indexThresholdChars` | true / true / true / 5 / true / 6000 |
 | Token 预算（0.5.0） | `maxResultTokens` / `maxTurnOutputTokens` / `repeatToolWarnAfter` | 0（关） / 0（关） / 5 |
 | 质量保护（0.5.0） | `qualityProtect` / `allowOmittedErrors` / `strictMode` / `strictTools` | true / false / false / `[]` |
@@ -243,7 +267,7 @@ npm run dashboard -- --dir C:\Users\Lenovo\.dsh\tool-optimizer --out .\tool-opti
 
 当前 84 项全部通过：`optimize.test.mjs` 18、`v2.test.mjs` 5、`workload.test.mjs` 5、`v3.test.mjs` 18、`v4.test.mjs` 8（expand 回读、宿主 spill 降级、失败退避、表格压缩、括号文本误判、dashboard 转义/渲染）、`v5.test.mjs` 6（batch guidance 注入、真实 DSH 工具白名单、opt-in 批量执行）、`v6.test.mjs` 24（净节省分账与回读扣减、schema 开销、策略路由表、搜索窗口、媒体透传、长文本结构索引、单结果/单轮预算 stub、重复工具提醒、dependsOn 波次、环拒绝、重复检测、只读重试、副作用不重试、依赖失败跳过、strictTools/strictMode、质量门禁、spill SHA-256 与篡改拒绝、JSON 无损字段校验、batch 引导按白名单动态生成 3 项）。
 
-已知未覆盖：真实模型 tokenizer/任务正确性 A/B、DSH 0.3.0-rc.3 完整回归、宿主 `spillStore` 远程实现行为、真实 provider 账单计量（本插件看不到，`billing.status` 恒为 `unavailable`）、宿主提示缓存对插件 schema 开销的实际吸收比例、磁盘满/权限错误专项（host spill 抛错回退本地已有测试）。
+已知未覆盖：真实模型 tokenizer/任务正确性 A/B、DSH 0.3.0-rc.3 / rc.4 完整任务级回归（仅做差异审阅与参数透传测试）、宿主 `spillStore` 远程实现行为、真实 provider 账单计量（本插件看不到，`billing.status` 恒为 `unavailable`）、宿主提示缓存对插件 schema 开销的实际吸收比例、磁盘满/权限错误专项（host spill 抛错回退本地已有测试）。
 
 ### 真实会话回放（0.4.0 数据，0.4.1/0.5.0 未改变默认压缩策略回放）
 
