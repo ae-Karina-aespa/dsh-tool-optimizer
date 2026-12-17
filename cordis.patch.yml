@@ -1,4 +1,4 @@
-# dsh-tool-optimizer bundle layer (v0.4.1).
+# dsh-tool-optimizer bundle layer (v0.5.0).
 # Inserts one host-side plugin row into the profile roster. Every key restated
 # here can be overridden from a later profile cordis.patch.yml layer by id
 # `tool-optimizer`.
@@ -28,6 +28,27 @@
         batchLog: true
         batchLogFile: ""
         batchLogMaxBytes: 1000000
+        batchScheduling: true
+        batchMaxRetries: 0
+        batchRetrySideEffects: false
+        batchDedupe: true
+        batchMaxParallel: 0
+        # 0.5.0 strategy router
+        strategyRouter: true
+        uncertainSkip: true
+        searchWindow: true
+        searchTopResults: 5
+        sectionIndex: true
+        indexThresholdChars: 6000
+        # 0.5.0 token budgets (0 = off)
+        maxResultTokens: 0
+        maxTurnOutputTokens: 0
+        repeatToolWarnAfter: 5
+        # 0.5.0 quality protection
+        qualityProtect: true
+        allowOmittedErrors: false
+        strictMode: false
+        strictTools: []
         # transforms
         dedupe: true
         dedupeTtlMs: 600000

@@ -27,20 +27,29 @@
 <body>
 <main>
   <h1>dsh-tool-optimizer dashboard</h1>
-  <div class="muted">Data dir: <code>G:\TEMP\toolopt-demo-6zUT2R</code> · stats updated <code>2026-12-16T20:00:07.124Z</code> · profile <code>n/a</code></div>
+  <div class="muted">Data dir: <code>G:\TEMP\toolopt-demo-h8BxIQ</code> · stats updated <code>2026-12-17T07:13:24.783Z</code> · profile <code>n/a</code></div>
 
   <h2>Summary</h2>
   <section class="grid">
     <div class="card"><div class="label">Optimized</div><div class="value">3</div><div class="hint">reversible rewrites</div></div>
     <div class="card"><div class="label">Deduped</div><div class="value">0</div><div class="hint">identical outputs folded</div></div>
     <div class="card"><div class="label">Bytes saved</div><div class="value">151.3 KB</div><div class="hint">87.4% of replaced</div></div>
-    <div class="card"><div class="label">Est. tokens saved</div><div class="value">43,021</div><div class="hint">heuristic estimate, not billed tokens</div></div>
+    <div class="card"><div class="label">Est. gross tokens saved</div><div class="value">43,021</div><div class="hint">heuristic estimate, not billed tokens</div></div>
+    <div class="card"><div class="label">Est. net tokens saved</div><div class="value">43,021</div><div class="hint">gross minus optimizer_expand readback estimate</div></div>
     <div class="card"><div class="label">Lossless / normalized / truncated</div><div class="value">1 / 0 / 2</div><div class="hint">lossiness breakdown</div></div>
     <div class="card"><div class="label">Hook calls</div><div class="value">5</div><div class="hint">seen 4 · loads 1</div></div>
     <div class="card"><div class="label">Policy skips</div><div class="value">0 / 1</div><div class="hint">not allowed / strict or sensitive</div></div>
-    <div class="card"><div class="label">Batch calls</div><div class="value">0</div><div class="hint">executed 0 · partial errors 0</div></div>
-    <div class="card"><div class="label">Readback (optimizer_expand)</div><div class="value">0</div><div class="hint">0 lines returned · approx readback/optimized 0.0%</div></div>
+    <div class="card"><div class="label">Quality / strict</div><div class="value">0 / 0</div><div class="hint">rejected by quality gate / lossless-only tools</div></div>
+    <div class="card"><div class="label">Budget stubs</div><div class="value">0</div><div class="hint">over per-result or per-turn token budget</div></div>
+    <div class="card"><div class="label">Batch calls</div><div class="value">0</div><div class="hint">executed 0 · retries 0 · duplicates 0</div></div>
+    <div class="card"><div class="label">Readback (optimizer_expand)</div><div class="value">0</div><div class="hint">0 lines · est. 0 tokens · approx readback/optimized 0.0%</div></div>
   </section>
+
+  <h2>Net Savings ledger (measured / estimated / unavailable)</h2>
+  <table>
+    <thead><tr><th>Line item</th><th>Value</th><th>Basis</th></tr></thead>
+    <tbody><tr><td>Measured: tool-output bytes saved (bytesBefore - bytesAfter)</td><td><strong>154,904 B</strong></td><td>measured locally</td></tr><tr><td>Estimated: gross saved tokens</td><td><strong>43,021</strong></td><td>heuristic estimate (ASCII/3.6 + non-ASCII*0.9)</td></tr><tr><td>Estimated: optimizer_expand readback tokens</td><td><strong>-0</strong></td><td>heuristic estimate from 0 readback call(s)</td></tr><tr><td>Estimated: net saved tokens (gross - readback)</td><td><strong>43,021</strong></td><td>plugin estimate; not billed tokens</td></tr><tr><td>Plugin overhead: tool schema + guidance per request</td><td><strong>~1,064</strong></td><td>per-request estimate; host prompt cache may absorb it, not folded into net</td></tr><tr><td>Provider billing (API token usage / cost)</td><td><strong>unavailable</strong></td><td>this plugin cannot see provider billing; never present these estimates as billed savings</td></tr></tbody>
+  </table>
 
   <h2>By tool</h2>
   <table>
@@ -54,29 +63,29 @@
   <h2>Skip reasons</h2>
   <table>
     <thead><tr><th>Reason</th><th>Count</th></tr></thead>
-    <tbody><tr><td>not in allowlist</td><td>0</td></tr><tr><td>strict / sensitive / preserve</td><td>1</td></tr><tr><td>error result preserved</td><td>1</td></tr><tr><td>failure backoff</td><td>0</td></tr><tr><td>skipTools / sensitive name</td><td>0</td></tr><tr><td>non-text / multi-block</td><td>0</td></tr><tr><td>below minChars</td><td>0</td></tr><tr><td>no candidate</td><td>0</td></tr><tr><td>ratio rejected</td><td>0</td></tr><tr><td>min-saving rejected</td><td>0</td></tr><tr><td>token gate rejected</td><td>0</td></tr><tr><td>too large for spill</td><td>0</td></tr></tbody>
+    <tbody><tr><td>not in allowlist</td><td>0</td></tr><tr><td>strict / sensitive / preserve</td><td>1</td></tr><tr><td>uncertain classification</td><td>0</td></tr><tr><td>error result preserved</td><td>1</td></tr><tr><td>failure backoff</td><td>0</td></tr><tr><td>skipTools / sensitive name</td><td>0</td></tr><tr><td>media block passthrough</td><td>0</td></tr><tr><td>non-text / multi-block</td><td>0</td></tr><tr><td>below minChars</td><td>0</td></tr><tr><td>no candidate</td><td>0</td></tr><tr><td>ratio rejected</td><td>0</td></tr><tr><td>min-saving rejected</td><td>0</td></tr><tr><td>token gate rejected</td><td>0</td></tr><tr><td>quality gate rejected</td><td>0</td></tr><tr><td>strict mode / strictTools skipped</td><td>0</td></tr><tr><td>budget cap rejected</td><td>0</td></tr><tr><td>too large for spill</td><td>0</td></tr></tbody>
   </table>
 
   <h2>Recent optimized calls (metadata only)</h2>
   <table>
     <thead><tr><th>Time</th><th>Tool</th><th>Action</th><th>Kind / lossiness</th><th>Bytes</th><th>Est. tokens saved</th></tr></thead>
     <tbody>
-      <tr><td>17/12/2026, 04:00:07</td><td><code>web_fetch</code></td><td>optimized</td><td>table / lossy_truncation</td><td>12,372 → 1,998</td><td class="good">2,878</td></tr>
-      <tr><td>17/12/2026, 04:00:07</td><td><code>web_fetch</code></td><td>optimized</td><td>json-table / lossless</td><td>37,682 → 12,937</td><td class="good">6,872</td></tr>
-      <tr><td>17/12/2026, 04:00:07</td><td><code>ops_bash</code></td><td>optimized</td><td>window / lossy_truncation</td><td>127,203 → 7,418</td><td class="good">33,271</td></tr>
+      <tr><td>17/12/2026, 15:13:24</td><td><code>web_fetch</code></td><td>optimized</td><td>table / lossy_truncation</td><td>12,372 → 1,998</td><td class="good">2,878</td></tr>
+      <tr><td>17/12/2026, 15:13:24</td><td><code>web_fetch</code></td><td>optimized</td><td>json-table / lossless</td><td>37,682 → 12,937</td><td class="good">6,872</td></tr>
+      <tr><td>17/12/2026, 15:13:24</td><td><code>ops_bash</code></td><td>optimized</td><td>window / lossy_truncation</td><td>127,203 → 7,418</td><td class="good">33,271</td></tr>
     </tbody>
   </table>
 
   <h2>Recent batch audits (metadata only)</h2>
   <table>
-    <thead><tr><th>Time</th><th>Batch</th><th>Status</th><th>Total / ok / error / missing / non-text</th><th>Error</th></tr></thead>
+    <thead><tr><th>Time</th><th>Batch</th><th>Status</th><th>Total / ok / error / missing / non-text</th><th>Waves / retries / duplicates / skipped</th><th>Error</th></tr></thead>
     <tbody>
-      <tr><td colspan="5" class="muted">No batch-calls.jsonl entries yet.</td></tr>
+      <tr><td colspan="6" class="muted">No batch-calls.jsonl entries yet.</td></tr>
     </tbody>
   </table>
 
   <footer>
-    Token numbers are heuristic estimates (ASCII/3.6 + non-ASCII×0.9), not model-tokenizer or billed tokens; readback overhead and retries are not included. Metadata only: this dashboard never reads tool output content or spilled originals.
+    Token numbers are heuristic estimates (ASCII/3.6 + non-ASCII×0.9), not model-tokenizer or billed tokens. The net estimate subtracts optimizer_expand readback tokens from gross savings; plugin schema/guidance overhead is reported per request (host prompt caching may absorb it) and is not folded into the net number. Provider API usage and cost are not visible to this plugin. Metadata only: this dashboard never reads tool output content or spilled originals; retries are counted in batch audits and not folded into token estimates.
   </footer>
 </main>
 </body>

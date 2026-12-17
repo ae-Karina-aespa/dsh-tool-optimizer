@@ -9,6 +9,7 @@ import fs from 'node:fs'
 import fsp from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
+import { summarizeNetSavings } from '../lib/net-savings.js'
 
 const args = process.argv.slice(2)
 function arg(name, fallback) {
@@ -44,6 +45,7 @@ function bytes(n) {
 const stats = readJson(path.join(dataDir, 'stats.json'), {})
 const calls = readJsonl(path.join(dataDir, 'calls.jsonl'), 80).reverse()
 const batches = readJsonl(path.join(dataDir, 'batch-calls.jsonl'), 30).reverse()
+const net = summarizeNetSavings(stats)
 const savedBytes = Math.max(0, Number(stats.bytesBefore || 0) - Number(stats.bytesAfter || 0))
 const expandCalls = Number(stats.expandCalls || 0)
 const optimizedCount = Number(stats.optimized || 0)
@@ -55,27 +57,44 @@ const cards = [
   ['Optimized', num(stats.optimized), 'reversible rewrites'],
   ['Deduped', num(stats.deduped), 'identical outputs folded'],
   ['Bytes saved', bytes(savedBytes), pct(stats.bytesAfter, stats.bytesBefore) + ' of replaced'],
-  ['Est. tokens saved', num(stats.tokensSavedEst), 'heuristic estimate, not billed tokens'],
+  ['Est. gross tokens saved', num(net.estimated.grossSavedTokensEst), 'heuristic estimate, not billed tokens'],
+  ['Est. net tokens saved', num(net.estimated.netSavedTokensEst), 'gross minus optimizer_expand readback estimate'],
   ['Lossless / normalized / truncated', num(stats.losslessRewrites) + ' / ' + num(stats.lossyNormalized) + ' / ' + num(stats.lossyTruncated), 'lossiness breakdown'],
   ['Hook calls', num(stats.hookCalls), 'seen ' + num(stats.seen) + ' · loads ' + num(stats.loads)],
   ['Policy skips', num(stats.skippedNotAllowed) + ' / ' + num(stats.skippedPolicy), 'not allowed / strict or sensitive'],
-  ['Batch calls', num(stats.batchToolCalls), 'executed ' + num(stats.batchExecutedCalls) + ' · partial errors ' + num(stats.batchPartialErrors)],
-  ['Readback (optimizer_expand)', num(expandCalls), num(stats.expandLinesReturned) + ' lines returned · approx readback/optimized ' + readbackRate],
+  ['Quality / strict', num(stats.qualityRejected) + ' / ' + num(stats.strictSkipped), 'rejected by quality gate / lossless-only tools'],
+  ['Budget stubs', num(stats.budgetStubbed), 'over per-result or per-turn token budget'],
+  ['Batch calls', num(stats.batchToolCalls), 'executed ' + num(stats.batchExecutedCalls) + ' · retries ' + num(stats.batchRetryCalls) + ' · duplicates ' + num(stats.batchDuplicatesSkipped)],
+  ['Readback (optimizer_expand)', num(expandCalls), num(stats.expandLinesReturned) + ' lines · est. ' + num(stats.readbackTokensEst) + ' tokens · approx readback/optimized ' + readbackRate],
 ]
 
 const skipRows = [
   ['not in allowlist', stats.skippedNotAllowed],
   ['strict / sensitive / preserve', stats.skippedPolicy],
+  ['uncertain classification', stats.skippedUncertain],
   ['error result preserved', stats.skippedErrorResult],
   ['failure backoff', stats.skippedFailureBackoff],
   ['skipTools / sensitive name', stats.skippedTool],
+  ['media block passthrough', stats.skippedMedia],
   ['non-text / multi-block', stats.skippedNonText],
   ['below minChars', stats.belowMinChars],
   ['no candidate', stats.noCandidate],
   ['ratio rejected', stats.ratioRejected],
   ['min-saving rejected', stats.minSavingRejected],
   ['token gate rejected', stats.tokenRejected],
+  ['quality gate rejected', stats.qualityRejected],
+  ['strict mode / strictTools skipped', stats.strictSkipped],
+  ['budget cap rejected', stats.budgetCapRejected],
   ['too large for spill', stats.skippedTooLarge],
+]
+
+const netRows = [
+  ['Measured: tool-output bytes saved (bytesBefore - bytesAfter)', num(net.measured.bytesSaved) + ' B', 'measured locally'],
+  ['Estimated: gross saved tokens', num(net.estimated.grossSavedTokensEst), 'heuristic estimate (ASCII/3.6 + non-ASCII*0.9)'],
+  ['Estimated: optimizer_expand readback tokens', '-' + num(net.estimated.readbackTokensEst), 'heuristic estimate from ' + num(net.estimated.readbackCalls) + ' readback call(s)'],
+  ['Estimated: net saved tokens (gross - readback)', num(net.estimated.netSavedTokensEst), 'plugin estimate; not billed tokens'],
+  ['Plugin overhead: tool schema + guidance per request', '~' + num(net.pluginOverhead.schemaTokensEstPerRequest), 'per-request estimate; host prompt cache may absorb it, not folded into net'],
+  ['Provider billing (API token usage / cost)', 'unavailable', 'this plugin cannot see provider billing; never present these estimates as billed savings'],
 ]
 
 const html = `<!doctype html>
@@ -114,6 +133,12 @@ const html = `<!doctype html>
     ${cards.map(([label, value, hint]) => `<div class="card"><div class="label">${esc(label)}</div><div class="value">${esc(value)}</div><div class="hint">${esc(hint)}</div></div>`).join('\n    ')}
   </section>
 
+  <h2>Net Savings ledger (measured / estimated / unavailable)</h2>
+  <table>
+    <thead><tr><th>Line item</th><th>Value</th><th>Basis</th></tr></thead>
+    <tbody>${netRows.map(([label, value, basis]) => `<tr><td>${esc(label)}</td><td><strong>${esc(value)}</strong></td><td>${esc(basis)}</td></tr>`).join('')}</tbody>
+  </table>
+
   <h2>By tool</h2>
   <table>
     <thead><tr><th>Tool</th><th>Optimized</th><th>Deduped</th><th>Bytes before</th><th>Bytes after</th><th>Est. tokens saved</th></tr></thead>
@@ -138,14 +163,14 @@ const html = `<!doctype html>
 
   <h2>Recent batch audits (metadata only)</h2>
   <table>
-    <thead><tr><th>Time</th><th>Batch</th><th>Status</th><th>Total / ok / error / missing / non-text</th><th>Error</th></tr></thead>
+    <thead><tr><th>Time</th><th>Batch</th><th>Status</th><th>Total / ok / error / missing / non-text</th><th>Waves / retries / duplicates / skipped</th><th>Error</th></tr></thead>
     <tbody>
-      ${batches.length ? batches.map(b => `<tr><td>${esc(b.ts ? new Date(b.ts).toLocaleString() : '')}</td><td><code>${esc(b.batchId || '')}</code></td><td>${esc(b.status || '')}</td><td>${num(b.total)} / ${num(b.ok)} / ${num(b.errors)} / ${num(b.missing)} / ${num(b.nonText)}</td><td>${esc(b.error || '')}</td></tr>`).join('\n      ') : '<tr><td colspan="5" class="muted">No batch-calls.jsonl entries yet.</td></tr>'}
+      ${batches.length ? batches.map(b => `<tr><td>${esc(b.ts ? new Date(b.ts).toLocaleString() : '')}</td><td><code>${esc(b.batchId || '')}</code></td><td>${esc(b.status || '')}</td><td>${num(b.total)} / ${num(b.ok)} / ${num(b.errors)} / ${num(b.missing)} / ${num(b.nonText)}</td><td>${num(b.waves)} / ${num(b.retries)} / ${num(b.duplicates)} / ${num(b.skipped)}</td><td>${esc(b.error || '')}</td></tr>`).join('\n      ') : '<tr><td colspan="6" class="muted">No batch-calls.jsonl entries yet.</td></tr>'}
     </tbody>
   </table>
 
   <footer>
-    Token numbers are heuristic estimates (ASCII/3.6 + non-ASCII×0.9), not model-tokenizer or billed tokens; readback overhead and retries are not included. Metadata only: this dashboard never reads tool output content or spilled originals.
+    Token numbers are heuristic estimates (ASCII/3.6 + non-ASCII×0.9), not model-tokenizer or billed tokens. The net estimate subtracts optimizer_expand readback tokens from gross savings; plugin schema/guidance overhead is reported per request (host prompt caching may absorb it) and is not folded into the net number. Provider API usage and cost are not visible to this plugin. Metadata only: this dashboard never reads tool output content or spilled originals; retries are counted in batch audits and not folded into token estimates.
   </footer>
 </main>
 </body>
@@ -160,6 +185,8 @@ console.log(JSON.stringify({
   deduped: Number(stats.deduped || 0),
   bytesSaved: savedBytes,
   tokensSavedEst: Number(stats.tokensSavedEst || 0),
+  netSavedTokensEst: net.estimated.netSavedTokensEst,
+  readbackTokensEst: net.estimated.readbackTokensEst,
   calls: calls.length,
   batches: batches.length
 }, null, 2))
