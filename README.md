@@ -1,4 +1,4 @@
-# dsh-tool-optimizer 0.5.0
+# dsh-tool-optimizer 0.5.1
 
 > 我不太懂代码，查到现在占用token最多的行为是工具调用，查了一下GitHub库发现类似的插件比较少，所以让deep seek自行写了一个节约工具调用和优化chatcut？的小插件来剩token，经过少量任务监测来看，节约token的量还是挺可观的，具体还需要看到的大家自行测试，因为担心插件影响原模型工作效率和质量，所以也监测了，暂时没发现会导致效率和质量降低的迹象。
 
@@ -6,7 +6,7 @@ DeepSeek Harness（DSH）本地插件：在工具结果进入模型上下文前�
 
 > **准确说法**：插件压缩的是模型可见文本，可能是**无损重编码**、**有损规范化**或**有损截断**；被替换的完整原文会先写入 spillStore/本地 spill 目录（附 SHA-256 校验），可用 `optimizer_expand`（或 `read/grep`）按行号回读。回读会增加工具调用和上下文开销，不等于“任务一定零影响”。
 
-- 版本：`0.5.0`
+- 版本：`0.5.1`（修复 `batch_tools` 引导与默认白名单不一致；其余能力同 0.5.0）
 - 语言/依赖：纯 JavaScript ESM（插件源码要求 Node ≥22），**零第三方依赖、零 `@deepseek-ai/*` import**
 - 插件自身：无网络请求、无子进程、无遥测上传
 - 许可：MIT（见 `LICENSE`）
@@ -193,7 +193,13 @@ scripts/
 - `expandCalls` / `expandLinesReturned` 仍为本地元数据；`expandCalls/optimized` 仅为近似回读率，回读 token 估算已用于扣减 net
 - 节省数字**没有计入**模型因回读 spill 产生的额外 tool call 轮次、重试/步数变化、真实 tokenizer 差异与宿主缓存变化；净收益可能低于静态输出缩减
 - 工具输出只是整个请求上下文的一部分；不要只引用字节降幅宣传整体效果
-- 本版本仍未做真实模型 A/B 任务正确性回归；只有 81 项单元/模拟宿主测试（见下）
+- 本版本仍未做真实模型 A/B 任务正确性回归；只有 84 项单元/模拟宿主测试（见下）
+
+## 0.5.1 修复：batch_tools 引导与默认白名单一致
+
+0.5.0 的 `batch_tools` 描述/system guidance **硬编码**了 "e.g. several ops_bash checks"，但包默认 `batchAllowedTools` 不含 `ops_bash`（安全设计：副作用工具需显式开启）。结果是默认配置下模型被引导"把多个 bash 放进批次"，执行前却被准入检查拒绝——引导与准入自相矛盾。
+
+0.5.1 改为**按实际白名单动态生成举例**：只有 `ops_bash` 真在 `batchAllowedTools`（或 `*`）里，才在引导中推荐它；否则只举白名单里真实存在的只读工具。**仅改引导文本，不改准入逻辑、不放宽默认白名单**，副作用/bash 仍需用户显式开启（见 `batchAllowedTools` / `batchRetrySideEffects`）。本机此前已通过 profile patch 开启 ops_bash，行为不受影响。
 
 ## 配置项（profile `cordis.patch.yml` 按 id `tool-optimizer` 覆盖）
 
@@ -230,12 +236,12 @@ toolOverrides:
 
 ```powershell
 cd F:\deepseek\local-plugins\dsh-tool-optimizer
-npm test          # 81 项
+npm test          # 84 项
 npm run demo      # 生成 demo/DEMO-OUTPUT.md + demo/dashboard.html
 npm run dashboard -- --dir C:\Users\Lenovo\.dsh\tool-optimizer --out .\tool-optimizer-dashboard.html
 ```
 
-当前 81 项全部通过：`optimize.test.mjs` 18、`v2.test.mjs` 5、`workload.test.mjs` 5、`v3.test.mjs` 18、`v4.test.mjs` 8（expand 回读、宿主 spill 降级、失败退避、表格压缩、括号文本误判、dashboard 转义/渲染）、`v5.test.mjs` 6（batch guidance 注入、真实 DSH 工具白名单、opt-in 批量执行）、`v6.test.mjs` 21（净节省分账与回读扣减、schema 开销、策略路由表、搜索窗口、媒体透传、长文本结构索引、单结果/单轮预算 stub、重复工具提醒、dependsOn 波次、环拒绝、重复检测、只读重试、副作用不重试、依赖失败跳过、strictTools/strictMode、质量门禁、spill SHA-256 与篡改拒绝、JSON 无损字段校验）。
+当前 84 项全部通过：`optimize.test.mjs` 18、`v2.test.mjs` 5、`workload.test.mjs` 5、`v3.test.mjs` 18、`v4.test.mjs` 8（expand 回读、宿主 spill 降级、失败退避、表格压缩、括号文本误判、dashboard 转义/渲染）、`v5.test.mjs` 6（batch guidance 注入、真实 DSH 工具白名单、opt-in 批量执行）、`v6.test.mjs` 24（净节省分账与回读扣减、schema 开销、策略路由表、搜索窗口、媒体透传、长文本结构索引、单结果/单轮预算 stub、重复工具提醒、dependsOn 波次、环拒绝、重复检测、只读重试、副作用不重试、依赖失败跳过、strictTools/strictMode、质量门禁、spill SHA-256 与篡改拒绝、JSON 无损字段校验、batch 引导按白名单动态生成 3 项）。
 
 已知未覆盖：真实模型 tokenizer/任务正确性 A/B、DSH 0.3.0-rc.3 完整回归、宿主 `spillStore` 远程实现行为、真实 provider 账单计量（本插件看不到，`billing.status` 恒为 `unavailable`）、宿主提示缓存对插件 schema 开销的实际吸收比例、磁盘满/权限错误专项（host spill 抛错回退本地已有测试）。
 

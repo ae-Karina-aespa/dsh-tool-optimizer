@@ -27,6 +27,7 @@
 - Token 预算（默认关闭，0=off）：`maxResultTokens` 单结果上限、`maxTurnOutputTokens` 同 session+turn 累计上限；超预算返回 spill locator + 行号索引 stub（`budget-stub`），正文不进入上下文，需 `optimizer_expand` 按行回读。预算 stub 仍受原始大小比例/最小节省门限约束，不通过则原样放行。
 - 媒体/图片块与多文本块完全透传，不拼接、不改写、不落盘。
 - `batch_tools` 0.5.0：`dependsOn` 波次调度、重复调用只执行一次、环依赖/非法依赖整批拒绝零执行、依赖失败跳过不执行；失败重试默认 `batchMaxRetries: 0`（关闭），开启后仅对默认只读白名单工具自动重试，`ops_bash` 等副作用工具必须显式 `batchRetrySideEffects: true` 才会重试；所有子调用仍走宿主审批、守卫、取消管线，插件不合并审批。
+- 0.5.1：`batch_tools` 描述与 system guidance 的举例改为按实际 `batchAllowedTools` 动态生成——默认不会引导模型把 `ops_bash` 放进批次（它不在默认白名单），只有显式开启后才推荐。修复前引导与准入不一致（引导推荐 bash 却被 precheck 拒绝）。**准入逻辑未放宽**，副作用工具仍需用户显式开启。
 - 净节省账本的 `billing` 段恒为 `unavailable`：插件看不到 provider 用量/费用，不会伪造金额或账单 token。
 
 ## 生命周期控制
