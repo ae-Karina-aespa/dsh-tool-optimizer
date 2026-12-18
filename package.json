@@ -1,7 +1,7 @@
 {
   "name": "dsh-tool-optimizer",
-  "version": "0.6.0",
-  "description": "DeepSeek Harness 工具调用 Token 优化器（0.6.0，兼容 0.3.0-rc.2 ~ rc.4）：运行时工具注册表名+Schema 哈希验证、真实名准入（pwsh/grep/glob 专用输出策略与质量保护）、可回读 spill + optimizer_expand（SHA-256 校验）、net-savings 账本（measured/estimated/billing 分离）、Token 预算、batch_tools 任务调度、toolEcology 逐工具观测；零第三方依赖。",
+  "version": "0.6.2",
+  "description": "DeepSeek Harness 工具调用 Token 优化器（0.6.2，兼容 0.3.0-rc.2 ~ rc.4）：三态 Tool Registry 作用域兼容（verified/rejected/unknown，不再把 scope 不可见误判为未注册）、受控降级（仅 allowlist、不放宽 batch/retry、schema 漂移绝不降级）、真实名准入（pwsh/grep/glob 专用输出策略与质量保护）、可回读 spill + optimizer_expand（SHA-256 校验）、net-savings 账本（measured/estimated/billing 分离）、Token 预算、batch_tools 任务调度、toolEcology 逐工具观测；零第三方依赖。",
   "license": "MIT",
   "author": "ae-Karina-aespa",
   "repository": {
@@ -53,7 +53,7 @@
     }
   },
   "scripts": {
-    "test": "node --test test/optimize.test.mjs test/v2.test.mjs test/workload.test.mjs test/v3.test.mjs test/v4.test.mjs test/v5.test.mjs test/v6.test.mjs test/v7.test.mjs test/v8.test.mjs",
+    "test": "node --test test/optimize.test.mjs test/v2.test.mjs test/workload.test.mjs test/v3.test.mjs test/v4.test.mjs test/v5.test.mjs test/v6.test.mjs test/v7.test.mjs test/v8.test.mjs test/v9.test.mjs test/v10.test.mjs",
     "demo": "node scripts/demo.mjs",
     "dashboard": "node scripts/dashboard.mjs"
   }

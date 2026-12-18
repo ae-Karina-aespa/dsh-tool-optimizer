@@ -1,4 +1,4 @@
-# dsh-tool-optimizer 0.6.0
+# dsh-tool-optimizer 0.6.2
 
 > 我不太懂代码，查到现在占用token最多的行为是工具调用，查了一下GitHub库发现类似的插件比较少，所以让deep seek自行写了一个节约工具调用和优化chatcut？的小插件来剩token，经过少量任务监测来看，节约token的量还是挺可观的，具体还需要看到的大家自行测试，因为担心插件影响原模型工作效率和质量，所以也监测了，暂时没发现会导致效率和质量降低的迹象。
 
@@ -6,10 +6,24 @@ DeepSeek Harness（DSH）本地插件：在工具结果进入模型上下文前�
 
 > **准确说法**：插件压缩的是模型可见文本，可能是**无损重编码**、**有损规范化**或**有损截断**；被替换的完整原文会先写入 spillStore/本地 spill 目录（附 SHA-256 校验），可用 `optimizer_expand`（或 `read/grep`）按行号回读。回读会增加工具调用和上下文开销，不等于“任务一定零影响”。
 
-- 版本：`0.6.0`（工具生态适配：运行时 registry 验证 + `pwsh/grep/glob` 专用策略 + `toolEcology` 观测；未做真实 DSH 重启任务实跑）
+- 版本：`0.6.2`（Tool Registry 作用域兼容性修复：三态校验 + 受控降级；修复 0.6.0 在真实受限工具视图下把 `pwsh/grep/glob` 误判为未注册、导致优化全部失效的问题）
 - 语言/依赖：纯 JavaScript ESM（插件源码要求 Node ≥22），**零第三方依赖、零 `@deepseek-ai/*` import**
 - 插件自身：无网络请求、无子进程、无遥测上传
 - 许可：MIT（见 `LICENSE`）
+
+## 0.6.2 Tool Registry 作用域兼容性修复（优先于下方所有历史说明）
+
+0.6.0 上线后真实环境监测发现：`ctx.tools.getAll()` 返回的是**当前作用域视图**（无参时仅 unscoped/root 视图），不是全局注册表。在受限 root（如 PTC）下，`pwsh/grep/glob/web_fetch` 等白名单工具虽在实际执行、却不在该视图里，被 0.6.0 的「注册名 + schema 哈希」校验误判为 `missing_in_host` → 全部 `skippedUnregisteredTool`，优化失效（实测一次窗口内 28 次 `pwsh` 调用、0 优化）。
+
+0.6.2 修复：
+
+- **三态判定**：`verified`（观察到定义且 schema 哈希匹配）/ `rejected`（能确认不存在，或 schema 明确漂移——绝不降级）/ `unknown`（视图不足，不等于未注册）。核心原则：`ctx.tools.getAll()` 看不到 **不是** 工具不存在的证据。
+- **证据优先级**：Hook 携带的 `exec.definition`（宿主已解析并实际派发的定义）> 视图正向存在 > 静态基线；`exec.definition` 是判定真实存在与 schema 的最强证据。
+- **受控降级**：仅 `unknown` 分支可降级，且仍须通过 `allowTools` 白名单；**不授予**批处理/重试资格；schema 漂移一律拒绝；失败仍回退原输出。新增配置 `toolRegistryUnknownDowngrade`（默认 true）。
+- **观测分列**：`stats.json` 新增互斥三态计数 `registryVerified / registryRejected / registryUnknown` 与 `registryVisibilityUnknown`（scope 不可见）、`skippedSchemaMismatch` 等原因字段；旧的 `skippedSchemaChanged` 兼容别名保留。
+- **二次审查修复**：① 通配口径一致——`allowAllTools:true` / `allowTools:['*']` 现在在 adapter 层同样识别（仅作用于 unknown 降级分支，不放宽 schema 漂移边界）；② registry 不可用时先收集 `exec.definition` 再判可用性，避免最强证据被丢弃而使 schema 漂移被误降级。
+- **测试**：全套 **125/125 通过**（原 102 + v9 12 + v10 11）；真实数据回放（受限 29 工具视图 + 从活跃会话抓取的真实 `pwsh/grep/glob` 输出）确认 `registryRejected=0`、三工具不再被误判未注册，`grep` 3,097→1,001 B、`glob` 4,003→2,192 B 正常进入优化。token 数均为估算，非账单节省。
+- **发布说明**：`0.6.2` 为 bug 修复 minor 版本，配置与 0.6.0 兼容；从 0.6.0 升级只需替换插件包，无需改 `cordis.patch.yml`。
 
 ## 0.6.0 工具生态适配（优先于下方 0.5.1 历史说明）
 
